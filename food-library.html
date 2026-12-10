@@ -15,33 +15,15 @@
             <div class="header-top">
                 <div class="header-title">
                     <h1>🥫 食物库</h1>
-                    <p>管理食物与导入</p>
+                    <p>管理常用食物</p>
                 </div>
-                <button type="button" class="header-settings" onclick="location.href='body.html'">
-                    <span class="header-settings-icon">←</span>
-                    <span class="header-settings-label">返回身体管理</span>
+                <button type="button" class="header-settings" onclick="location.href='body.html'" aria-label="返回" title="返回">
+                    ←
                 </button>
             </div>
         </div>
 
         <div id="foodStatus" class="status hidden"></div>
-
-        <div class="card">
-            <h2>📥 Excel 导入</h2>
-            <div class="muted">
-                支持 .xlsx / .xls / .csv。列名：食物名称、单位、分量、热量、蛋白质、脂肪、碳水、备注（第一行是表头）。
-            </div>
-            <div class="form-grid body-form-top">
-                <label class="span-2">
-                    选择文件
-                    <input id="importFile" type="file" accept=".xlsx,.xls,.csv">
-                </label>
-            </div>
-            <div id="importPreview" class="body-preview muted">选择文件后先预览，再确认导入。</div>
-            <br>
-            <button type="button" class="secondary-btn" onclick="foodPreviewImport()">预览</button>
-            <button type="button" class="primary-btn" onclick="foodConfirmImport()">确认导入</button>
-        </div>
 
         <div class="card">
             <h2>➕ 新建 / 编辑食物</h2>
@@ -98,13 +80,29 @@
     </div>
 
     <nav class="bottom-nav">
-        <a href="index.html" class="nav-item"><div class="nav-icon">🏋️</div><div class="nav-label">训练</div></a>
-        <a href="history.html" class="nav-item"><div class="nav-icon">🕘</div><div class="nav-label">历史</div></a>
-        <a href="body.html" class="nav-item active"><div class="nav-icon">🧮</div><div class="nav-label">身体管理</div></a>
-        <a href="more.html" class="nav-item"><div class="nav-icon">⚙️</div><div class="nav-label">更多</div></a>
+
+        <a href="index.html" class="bottom-nav-item">
+            <span class="bottom-nav-icon">🏠</span>
+            <span class="bottom-nav-label">首页</span>
+        </a>
+
+        <a href="cycle-plan.html" class="bottom-nav-item">
+            <span class="bottom-nav-icon">🔁</span>
+            <span class="bottom-nav-label">训练计划</span>
+        </a>
+
+        <a href="body.html" class="bottom-nav-item active">
+            <span class="bottom-nav-icon">🧮</span>
+            <span class="bottom-nav-label">身体管理</span>
+        </a>
+
+        <a href="analysis.html" class="bottom-nav-item">
+            <span class="bottom-nav-icon">📊</span>
+            <span class="bottom-nav-label">统计</span>
+        </a>
+
     </nav>
 
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="js/config.js"></script>
     <script src="js/api.js"></script>
     <script src="js/loading.js"></script>

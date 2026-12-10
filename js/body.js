@@ -80,6 +80,30 @@ function bodyDateLabel(dateString) {
   return `${date.getFullYear()}-${bodyPad2(date.getMonth() + 1)}-${bodyPad2(date.getDate())}（${weekdays[date.getDay()]}）`;
 }
 
+function bodyShortDateLabel(dateString) {
+  const date = bodyParseDate(dateString);
+  if (!date) return dateString || "—";
+  return `${date.getMonth() + 1}月${date.getDate()}日`;
+}
+
+function bodySyncDateUI() {
+  const input = document.getElementById("bodyDate");
+  if (input) input.value = bodySelectedDate || "";
+  const label = document.getElementById("bodyDateLabel");
+  if (label) label.textContent = bodyShortDateLabel(bodySelectedDate);
+}
+
+function bodyOpenDatePicker() {
+  const input = document.getElementById("bodyDate");
+  if (!input) return;
+  if (typeof input.showPicker === "function") {
+    input.showPicker();
+  } else {
+    input.focus();
+    input.click();
+  }
+}
+
 function bodyShortDate(dateString) {
   const date = bodyParseDate(dateString);
   if (!date) return dateString || "—";
@@ -179,28 +203,26 @@ function bodyOnDateChange() {
   const value = input?.value;
   if (!value) return;
   bodySelectedDate = value;
+  bodySyncDateUI();
   bodyReloadDay();
 }
 
 function bodyShiftDate(delta) {
   bodySelectedDate = bodyDateAdd(bodySelectedDate || bodyTodayString(), delta);
-  const input = document.getElementById("bodyDate");
-  if (input) input.value = bodySelectedDate;
+  bodySyncDateUI();
   bodyReloadDay();
 }
 
 function bodySetToday() {
   bodySelectedDate = bodyTodayString();
-  const input = document.getElementById("bodyDate");
-  if (input) input.value = bodySelectedDate;
+  bodySyncDateUI();
   bodyReloadDay();
 }
 
 function bodyPickDate(dateString) {
   if (!dateString) return;
   bodySelectedDate = dateString;
-  const input = document.getElementById("bodyDate");
-  if (input) input.value = bodySelectedDate;
+  bodySyncDateUI();
   bodyReloadDay();
 }
 
@@ -1001,7 +1023,6 @@ async function bodyAddQuickEntry() {
   const protein = bodyNum(document.getElementById("quickProtein")?.value);
   const fat = bodyNum(document.getElementById("quickFat")?.value);
   const carbs = bodyNum(document.getElementById("quickCarbs")?.value);
-  const note = (document.getElementById("quickNote")?.value || "").trim();
 
   if ([calories, protein, fat, carbs].some((v) => v != null && v < 0)) {
     alert("营养值不能小于 0。");
@@ -1032,12 +1053,11 @@ async function bodyAddQuickEntry() {
     protein_g: p,
     fat_g: f,
     carbs_g: c,
-    note: note || null,
   };
 
   try {
     await supabaseRequest("food_entries", { method: "POST", body: payload });
-    ["quickName","quickCalories","quickProtein","quickFat","quickCarbs","quickNote"].forEach((id) => {
+    ["quickName","quickCalories","quickProtein","quickFat","quickCarbs"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.value = "";
     });
@@ -1952,9 +1972,7 @@ async function bodyInit() {
 
 document.addEventListener("DOMContentLoaded", function () {
   bodySelectedDate = bodyTodayString();
-
-  const dateInput = document.getElementById("bodyDate");
-  if (dateInput) dateInput.value = bodySelectedDate;
+  bodySyncDateUI();
 
   const todayBox = document.getElementById("bodyToday");
   if (todayBox) {
@@ -1966,6 +1984,5 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  bodyOnFoodBaseTypeChange();
   bodyInit();
 });

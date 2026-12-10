@@ -67,19 +67,16 @@
 
         <div class="card body-datebar">
 
-            <button type="button" class="mini-btn" onclick="bodyShiftDate(-1)">
-                ‹ 前一天
-            </button>
+            <button type="button" class="mini-btn body-date-btn" onclick="bodyShiftDate(-1)">‹</button>
 
-            <input id="bodyDate" type="date" class="body-date-input" onchange="bodyOnDateChange()">
+            <div class="body-date-display" onclick="bodyOpenDatePicker()">
+                <span id="bodyDateLabel">--</span>
+                <input id="bodyDate" type="date" class="body-date-input-hidden" onchange="bodyOnDateChange()">
+            </div>
 
-            <button type="button" class="mini-btn" onclick="bodyShiftDate(1)">
-                后一天 ›
-            </button>
+            <button type="button" class="mini-btn body-date-btn" onclick="bodyShiftDate(1)">›</button>
 
-            <button type="button" class="mini-btn" onclick="bodySetToday()">
-                今天
-            </button>
+            <button type="button" class="mini-btn body-date-btn body-date-today" onclick="bodySetToday()">今天</button>
 
         </div>
 
@@ -161,17 +158,7 @@
 
                 <div id="overviewSummary" class="body-breakdown"></div>
 
-                <div class="body-quick-actions">
 
-                    <button type="button" class="secondary-btn" onclick="bodySwitchToTab('diet')">
-                        🍱 去记录饮食
-                    </button>
-
-                    <button type="button" class="secondary-btn" onclick="bodySwitchToTab('activity')">
-                        👣 去记录步数 / 跑步
-                    </button>
-
-                </div>
 
             </div>
 
@@ -303,10 +290,6 @@
                         <input id="quickCarbs" type="number" step="0.1" min="0" placeholder="可空">
                     </label>
 
-                    <label class="span-2">
-                        备注
-                        <input id="quickNote" type="text" placeholder="可选">
-                    </label>
 
                 </div>
 
@@ -354,7 +337,7 @@
                 </h2>
 
                 <div class="muted">
-                    食物库已独立管理，支持 Excel 导入（食物名称 / 单位 / 分量 / 热量 / 蛋白质 / 脂肪 / 碳水 / 备注）。
+                    食物库已独立管理，可在这里新建和维护常用食物。
                 </div>
 
                 <br>
