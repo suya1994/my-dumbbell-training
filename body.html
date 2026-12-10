@@ -259,6 +259,69 @@
             <div class="card">
 
                 <h2>
+                    ⚡ 快速记录（不选食物库）
+                </h2>
+
+                <div class="muted">
+                    适合零食/临时食物。只填你知道的就行（比如只填热量），其他可留空。
+                </div>
+
+                <div class="form-grid body-form-top">
+
+                    <label>
+                        餐次
+                        <select id="quickMeal">
+                            <option value="breakfast">早餐</option>
+                            <option value="lunch">午餐</option>
+                            <option value="dinner">晚餐</option>
+                            <option value="snack" selected>加餐</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        名称
+                        <input id="quickName" type="text" placeholder="例如 零食 / 奶茶">
+                    </label>
+
+                    <label>
+                        热量 kcal
+                        <input id="quickCalories" type="number" step="0.1" min="0" placeholder="可空">
+                    </label>
+
+                    <label>
+                        蛋白质 g
+                        <input id="quickProtein" type="number" step="0.1" min="0" placeholder="可空">
+                    </label>
+
+                    <label>
+                        脂肪 g
+                        <input id="quickFat" type="number" step="0.1" min="0" placeholder="可空">
+                    </label>
+
+                    <label>
+                        碳水 g
+                        <input id="quickCarbs" type="number" step="0.1" min="0" placeholder="可空">
+                    </label>
+
+                    <label class="span-2">
+                        备注
+                        <input id="quickNote" type="text" placeholder="可选">
+                    </label>
+
+                </div>
+
+                <br>
+
+                <button type="button" class="primary-btn" onclick="bodyAddQuickEntry()">
+                    添加快速记录
+                </button>
+
+            </div>
+
+
+            <div class="card">
+
+                <h2>
                     🍽 当天饮食
                 </h2>
 
@@ -290,97 +353,15 @@
                     🥫 食物库
                 </h2>
 
-                <details id="foodEditorDetails" class="body-details">
+                <div class="muted">
+                    食物库已独立管理，支持 Excel 导入（食物名称 / 单位 / 分量 / 热量 / 蛋白质 / 脂肪 / 碳水 / 备注）。
+                </div>
 
-                    <summary>
-                        新建 / 编辑食物
-                    </summary>
+                <br>
 
-                    <div class="form-grid body-form-top">
-
-                        <input id="foodId" type="hidden">
-
-                        <label class="span-2">
-                            名称
-                            <input id="foodName" type="text" placeholder="例如 鸡胸肉">
-                        </label>
-
-                        <label>
-                            营养口径
-                            <select id="foodBaseType" onchange="bodyOnFoodBaseTypeChange()">
-                                <option value="100g">每 100 克</option>
-                                <option value="100ml">每 100 毫升</option>
-                                <option value="serving">每 1 份</option>
-                            </select>
-                        </label>
-
-                        <label>
-                            每份名称（可选）
-                            <input id="foodServingLabel" type="text" placeholder="例如 碗 / 个">
-                        </label>
-
-                        <label>
-                            每份大小
-                            <input id="foodServingSize" type="number" step="0.1" min="0" placeholder="例如 150">
-                        </label>
-
-                        <label>
-                            每份单位
-                            <select id="foodServingUnit">
-                                <option value="">未定义</option>
-                                <option value="g">克</option>
-                                <option value="ml">毫升</option>
-                            </select>
-                        </label>
-
-                        <label>
-                            热量 kcal
-                            <input id="foodCalories" type="number" step="0.1" min="0" value="0">
-                        </label>
-
-                        <label>
-                            蛋白质 g
-                            <input id="foodProtein" type="number" step="0.1" min="0" value="0">
-                        </label>
-
-                        <label>
-                            脂肪 g
-                            <input id="foodFat" type="number" step="0.1" min="0" value="0">
-                        </label>
-
-                        <label>
-                            碳水 g
-                            <input id="foodCarbs" type="number" step="0.1" min="0" value="0">
-                        </label>
-
-                        <label class="span-2">
-                            备注
-                            <input id="foodNote" type="text" placeholder="可选">
-                        </label>
-
-                    </div>
-
-                    <div class="muted body-hint">
-                        营养值按上面选择的“营养口径”填写：每 100 克 / 每 100 毫升 / 每 1 份，不是按当前记录数量。
-                        <br>
-                        “每份大小 + 每份单位”用于把「份」换算成克 / 毫升（例如 1 碗 = 150 克）；「每份名称」只影响显示，可留空。
-                    </div>
-
-                    <br>
-
-                    <button type="button" class="primary-btn" onclick="bodySaveFood()">
-                        保存食物
-                    </button>
-
-                    <br><br>
-
-                    <button type="button" class="secondary-btn" onclick="bodyResetFoodForm()">
-                        清空 / 新建
-                    </button>
-
-                </details>
-
-                <div id="foodList" class="body-food-list"></div>
+                <button type="button" class="secondary-btn" onclick="location.href='food-library.html'">
+                    打开食物库
+                </button>
 
             </div>
 

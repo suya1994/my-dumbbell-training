@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#f5f5f5">
+    <title>食物库 - 我的私人哑铃训练</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/loading.css">
+    <link rel="stylesheet" href="css/body.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-top">
+                <div class="header-title">
+                    <h1>🥫 食物库</h1>
+                    <p>管理食物与导入</p>
+                </div>
+                <button type="button" class="header-settings" onclick="location.href='body.html'">
+                    <span class="header-settings-icon">←</span>
+                    <span class="header-settings-label">返回身体管理</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="foodStatus" class="status hidden"></div>
+
+        <div class="card">
+            <h2>📥 Excel 导入</h2>
+            <div class="muted">
+                支持 .xlsx / .xls / .csv。列名：食物名称、单位、分量、热量、蛋白质、脂肪、碳水、备注（第一行是表头）。
+            </div>
+            <div class="form-grid body-form-top">
+                <label class="span-2">
+                    选择文件
+                    <input id="importFile" type="file" accept=".xlsx,.xls,.csv">
+                </label>
+            </div>
+            <div id="importPreview" class="body-preview muted">选择文件后先预览，再确认导入。</div>
+            <br>
+            <button type="button" class="secondary-btn" onclick="foodPreviewImport()">预览</button>
+            <button type="button" class="primary-btn" onclick="foodConfirmImport()">确认导入</button>
+        </div>
+
+        <div class="card">
+            <h2>➕ 新建 / 编辑食物</h2>
+            <details id="foodEditorDetails" class="body-details">
+                <summary>新建 / 编辑食物</summary>
+                <div class="form-grid body-form-top">
+                    <input id="foodId" type="hidden">
+                    <label class="span-2">
+                        食物名称
+                        <input id="foodName" type="text" placeholder="例如 水煮蛋">
+                    </label>
+                    <label>
+                        单位
+                        <input id="foodUnitName" type="text" placeholder="例如 g / ml / 个 / 碗">
+                    </label>
+                    <label>
+                        分量
+                        <input id="foodAmount" type="number" step="0.1" min="0" placeholder="例如 100 或 1">
+                    </label>
+                    <label>
+                        热量 kcal
+                        <input id="foodCalories" type="number" step="0.1" min="0" value="0">
+                    </label>
+                    <label>
+                        蛋白质 g
+                        <input id="foodProtein" type="number" step="0.1" min="0" value="0">
+                    </label>
+                    <label>
+                        脂肪 g
+                        <input id="foodFat" type="number" step="0.1" min="0" value="0">
+                    </label>
+                    <label>
+                        碳水 g
+                        <input id="foodCarbs" type="number" step="0.1" min="0" value="0">
+                    </label>
+                    <label class="span-2">
+                        备注
+                        <input id="foodNote" type="text" placeholder="可选">
+                    </label>
+                </div>
+                <div class="muted body-hint">
+                    营养值按“每 1 个分量单位”填写。例如：牛奶 / ml / 100 / 60 kcal，表示每 100ml 60 kcal；水煮蛋 / 个 / 1 / 75 kcal，表示每 1 个 75 kcal。
+                </div>
+                <br>
+                <button type="button" class="primary-btn" onclick="foodSave()">保存食物</button>
+                <button type="button" class="secondary-btn" onclick="foodResetEditor()" style="margin-top:8px;">清空表单</button>
+            </details>
+        </div>
+
+        <div class="card">
+            <h2>📋 已有食物</h2>
+            <div id="foodList" class="body-food-list"></div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item"><div class="nav-icon">🏋️</div><div class="nav-label">训练</div></a>
+        <a href="history.html" class="nav-item"><div class="nav-icon">🕘</div><div class="nav-label">历史</div></a>
+        <a href="body.html" class="nav-item active"><div class="nav-icon">🧮</div><div class="nav-label">身体管理</div></a>
+        <a href="more.html" class="nav-item"><div class="nav-icon">⚙️</div><div class="nav-label">更多</div></a>
+    </nav>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/loading.js"></script>
+    <script src="js/food-library.js"></script>
+</body>
+</html>

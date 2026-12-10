@@ -867,7 +867,6 @@ function bodyRenderDiet() {
   bodyRenderFoodSelect();
   bodyRenderDietEntries();
   bodyRenderDietRecent();
-  bodyRenderFoodList();
 }
 
 function bodyRenderDietEntries() {
@@ -994,6 +993,61 @@ function bodyRenderDietRecent() {
 /* =========================================================
    饮食操作
 ========================================================= */
+
+async function bodyAddQuickEntry() {
+  const meal = document.getElementById("quickMeal")?.value || "snack";
+  const name = (document.getElementById("quickName")?.value || "").trim() || "快速记录";
+  const calories = bodyNum(document.getElementById("quickCalories")?.value);
+  const protein = bodyNum(document.getElementById("quickProtein")?.value);
+  const fat = bodyNum(document.getElementById("quickFat")?.value);
+  const carbs = bodyNum(document.getElementById("quickCarbs")?.value);
+  const note = (document.getElementById("quickNote")?.value || "").trim();
+
+  if ([calories, protein, fat, carbs].some((v) => v != null && v < 0)) {
+    alert("营养值不能小于 0。");
+    return;
+  }
+
+  // 允许只填部分字段，未填按 0
+  const cal = calories ?? 0;
+  const p = protein ?? 0;
+  const f = fat ?? 0;
+  const c = carbs ?? 0;
+
+  const payload = {
+    record_date: bodySelectedDate,
+    meal,
+    food_id: null,
+    food_name: name,
+    base_type: "serving",
+    base_calories: cal,
+    base_protein_g: p,
+    base_fat_g: f,
+    base_carbs_g: c,
+    serving_size_snapshot: null,
+    serving_unit_snapshot: null,
+    amount: 1,
+    amount_unit: "serving",
+    calories: cal,
+    protein_g: p,
+    fat_g: f,
+    carbs_g: c,
+    note: note || null,
+  };
+
+  try {
+    await supabaseRequest("food_entries", { method: "POST", body: payload });
+    ["quickName","quickCalories","quickProtein","quickFat","quickCarbs","quickNote"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    bodySetStatus("快速记录已添加。", "ok");
+    await bodyReloadDay();
+  } catch (error) {
+    console.error("快速记录失败：", error);
+    alert("添加失败：" + (error?.message || String(error)));
+  }
+}
 
 async function bodyAddFoodEntry() {
   const food = bodyGetFoodById(document.getElementById("entryFood")?.value);
