@@ -271,10 +271,16 @@ async function bodyLoadDay(dateString) {
 
 async function bodyBackfillMissingSessionCalories() {
   const sessions = Array.isArray(bodyDay.sessions) ? bodyDay.sessions : [];
-  const planMap = new Map((bodyPlans || []).map((p) => [String(p.id), p]));
+  const planById = new Map((bodyPlans || []).map((p) => [String(p.id), p]));
+  const planByCode = new Map(
+    (bodyPlans || [])
+      .filter((p) => p?.plan_code)
+      .map((p) => [String(p.plan_code), p]),
+  );
   const targets = sessions.filter((s) => {
     if (s.calories_kcal != null) return false;
-    const plan = planMap.get(String(s.plan_id));
+    const plan =
+      planById.get(String(s.plan_id)) || planByCode.get(String(s.plan_code));
     const kcal = bodyNum(plan?.session_calories_kcal);
     return !!(plan && kcal != null);
   });
@@ -282,15 +288,16 @@ async function bodyBackfillMissingSessionCalories() {
 
   const results = await Promise.allSettled(
     targets.map((s) => {
-      const plan = planMap.get(String(s.plan_id));
+      const plan =
+        planById.get(String(s.plan_id)) || planByCode.get(String(s.plan_code));
       const kcal = bodyNum(plan?.session_calories_kcal);
       return supabaseRequest(
-        `workout_sessions?id=eq.${encodeURIComponent(s.id)}`,
+        `workout_sessions?id=eq.${encodeURIComponent(s.id)}&calories_kcal=is.null`,
         {
           method: "PATCH",
           body: {
             calories_kcal: kcal,
-            calories_source: "plan_backfill",
+            calories_source: "plan_config",
             plan_calories_snapshot: kcal,
           },
           prefer: "return=minimal",
@@ -303,10 +310,11 @@ async function bodyBackfillMissingSessionCalories() {
   results.forEach((result, index) => {
     if (result.status === "fulfilled") {
       const s = targets[index];
-      const plan = planMap.get(String(s.plan_id));
+      const plan =
+        planById.get(String(s.plan_id)) || planByCode.get(String(s.plan_code));
       const kcal = bodyNum(plan?.session_calories_kcal);
       s.calories_kcal = kcal;
-      s.calories_source = "plan_backfill";
+      s.calories_source = "plan_config";
       s.plan_calories_snapshot = kcal;
       changed += 1;
     } else {
