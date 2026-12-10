@@ -428,6 +428,10 @@ async function foodConfirmImport() {
   }
 }
 
+// HTML 兼容别名
+async function foodSave() { return flSave(); }
+function foodResetEditor() { return flResetEditor(); }
+
 async function flInit() {
   try {
     await flLoadFoods();
