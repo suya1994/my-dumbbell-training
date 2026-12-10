@@ -156,9 +156,17 @@ function bodyUnitLabel(unit) {
 
 function bodyBaseLabel(food) {
   if (!food) return "";
-  if (food.base_type === "100g") return "每 100 克";
-  if (food.base_type === "100ml") return "每 100 毫升";
-  if (food.base_type === "serving") return "每 1 份";
+  if (food.base_type === "100g") return "每 100 g";
+  if (food.base_type === "100ml") return "每 100 ml";
+  if (food.base_type === "serving") {
+    const size = bodyNum(food.serving_size);
+    const sizeText = size == null ? "1" : (Number.isInteger(size) ? String(size) : String(size));
+    const label = (food.serving_label || "").trim();
+    const unit = food.serving_unit === "g" ? "g" : food.serving_unit === "ml" ? "ml" : "";
+    if (label) return `每 ${sizeText} ${label}`;
+    if (unit) return `每 ${sizeText}${unit}`;
+    return `每 ${sizeText} 份`;
+  }
   return food.base_type || "";
 }
 
