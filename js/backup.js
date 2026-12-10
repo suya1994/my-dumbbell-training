@@ -15,7 +15,8 @@
  */
 
 const BACKUP_APP = "my-dumbbell-training";
-const BACKUP_VERSION = 3;
+const BACKUP_VERSION = 4;
+const BACKUP_SUPPORTED_VERSIONS = [3, 4];
 
 const BACKUP_TABLES = [
   { key: "exercises", label: "动作库" },
@@ -25,6 +26,12 @@ const BACKUP_TABLES = [
   { key: "workout_sessions", label: "训练历史" },
   { key: "workout_session_items", label: "训练动作记录" },
   { key: "body_metrics", label: "身体数据" },
+  { key: "user_profile", label: "个人资料与参数" },
+  { key: "foods", label: "食物库" },
+  { key: "food_entries", label: "饮食记录" },
+  { key: "daily_steps", label: "每日步数", keyField: "record_date" },
+  { key: "run_records", label: "跑步记录" },
+  { key: "daily_energy", label: "每日能量", keyField: "record_date" },
 ];
 
 const BACKUP_IMPORT_ORDER = [
@@ -35,6 +42,12 @@ const BACKUP_IMPORT_ORDER = [
   "workout_sessions",
   "workout_session_items",
   "body_metrics",
+  "user_profile",
+  "foods",
+  "food_entries",
+  "daily_steps",
+  "run_records",
+  "daily_energy",
 ];
 
 const BACKUP_LABELS = Object.fromEntries(
@@ -49,6 +62,9 @@ const BACKUP_FK_RULES = {
   workout_session_items: [
     { field: "session_id", target: "workout_sessions" },
   ],
+  food_entries: [
+    { field: "food_id", target: "foods" },
+  ],
 };
 
 const BACKUP_FK_TARGET_TABLES = [
@@ -56,6 +72,7 @@ const BACKUP_FK_TARGET_TABLES = [
   "equipment_catalog",
   "training_plans",
   "workout_sessions",
+  "foods",
 ];
 
 let pendingBackup = null;
@@ -94,6 +111,17 @@ function escapeBackupHtml(value) {
 
 function getBackupRows(tables, key) {
   return Array.isArray(tables?.[key]) ? tables[key] : [];
+}
+
+function backupKeyField(key) {
+  const table = BACKUP_TABLES.find((item) => item.key === key);
+  return table?.keyField || "id";
+}
+
+function backupRowKey(key, row) {
+  const field = backupKeyField(key);
+  const value = row?.[field];
+  return value == null ? null : String(value);
 }
 
 /* =========================================================
@@ -166,7 +194,7 @@ async function exportBackup() {
 
     setBackupStatus(
       "exportStatus",
-      "备份完成：共导出 " + rowCount + " 条数据（含动作库、训练计划、训练历史、身体数据与训练次数）。",
+      "备份完成：共导出 " + rowCount + " 条数据（含动作库、训练计划、训练历史、身体数据、饮食、步数、跑步、能量与训练次数）。",
       "success",
     );
   } catch (error) {
@@ -196,8 +224,10 @@ function validateBackup(value) {
   if (!Number.isFinite(sourceVersion)) {
     throw new Error("备份文件缺少版本信息。");
   }
-  if (sourceVersion !== BACKUP_VERSION) {
-    throw new Error(`暂不支持备份版本 v${sourceVersion}（当前仅支持 v${BACKUP_VERSION}）。请使用当前版本导出的备份文件。`);
+  if (!BACKUP_SUPPORTED_VERSIONS.includes(sourceVersion)) {
+    throw new Error(
+      `暂不支持备份版本 v${sourceVersion}（当前支持 v${BACKUP_SUPPORTED_VERSIONS.join(" / ")}）。`,
+    );
   }
 
   const sourceTables = value.tables;
@@ -228,7 +258,7 @@ function validateBackup(value) {
    云端 ID 读取
 ========================================================= */
 
-async function fetchLocalIdSet(table) {
+async function fetchLocalIdSet(table, keyField = "id") {
   const ids = new Set();
   const pageSize = 1000;
   let offset = 0;
@@ -236,11 +266,11 @@ async function fetchLocalIdSet(table) {
   try {
     while (true) {
       const rows = await supabaseRequest(
-        `${table}?select=id&order=id.asc&limit=${pageSize}&offset=${offset}`,
+        `${table}?select=${keyField}&order=${keyField}.asc&limit=${pageSize}&offset=${offset}`,
       );
       if (!Array.isArray(rows) || !rows.length) break;
       rows.forEach((row) => {
-        if (row && row.id != null) ids.add(String(row.id));
+        if (row && row[keyField] != null) ids.add(String(row[keyField]));
       });
       if (rows.length < pageSize) break;
       offset += pageSize;
@@ -255,7 +285,7 @@ async function fetchLocalIdSet(table) {
 async function loadLocalIdCache(tables) {
   const keys = Array.from(new Set(tables));
   const entries = await Promise.all(
-    keys.map(async (key) => [key, await fetchLocalIdSet(key)]),
+    keys.map(async (key) => [key, await fetchLocalIdSet(key, backupKeyField(key))]),
   );
   return new Map(entries);
 }
@@ -265,7 +295,8 @@ function buildBackupIdSets(tables) {
   for (const key of BACKUP_IMPORT_ORDER) {
     const ids = new Set();
     getBackupRows(tables, key).forEach((row) => {
-      if (row && row.id != null) ids.add(String(row.id));
+      const value = backupRowKey(key, row);
+      if (value != null) ids.add(value);
     });
     map.set(key, ids);
   }
@@ -308,7 +339,12 @@ function analyzeImportPlan(backup, localIds) {
     const validRows = [];
 
     rows.forEach((row) => {
-      const isDuplicate = row.id != null && local.has(String(row.id));
+      const keyValue = backupRowKey(key, row);
+      // 个人资料是单行数据（id=1），始终尝试做“只补空缺”的合并
+      const isDuplicate =
+        key === "user_profile"
+          ? false
+          : keyValue != null && local.has(keyValue);
       let hasMissingFk = false;
 
       for (const rule of rules) {
@@ -500,6 +536,59 @@ async function importRows(table, rows) {
   return imported;
 }
 
+async function importUserProfile(rows) {
+  if (!rows.length) return 0;
+  const row = rows[0];
+
+  const existingRows = await supabaseRequest(
+    "user_profile?select=*&id=eq.1&limit=1",
+  );
+  const existing =
+    Array.isArray(existingRows) && existingRows.length ? existingRows[0] : null;
+
+  if (!existing) {
+    await supabaseRequest("user_profile", {
+      method: "POST",
+      prefer: "resolution=ignore-duplicates,return=representation",
+      body: { ...row, id: 1 },
+    });
+    return 1;
+  }
+
+  // 只补齐云端为空的字段，不覆盖已配置的资料
+  const fields = [
+    "height_cm",
+    "sex",
+    "birth_year",
+    "walk_stride_cm",
+    "run_stride_cm",
+    "walk_kcal_per_kg_km",
+    "run_kcal_per_kg_km",
+    "default_run_pace_sec_per_km",
+    "calorie_target",
+    "protein_target_g",
+    "fat_target_g",
+    "carbs_target_g",
+  ];
+
+  const patch = {};
+  fields.forEach((field) => {
+    if (existing[field] == null && row[field] != null) {
+      patch[field] = row[field];
+    }
+  });
+
+  if (!Object.keys(patch).length) return 0;
+
+  patch.updated_at = new Date().toISOString();
+  await supabaseRequest(`user_profile?id=eq.${encodeURIComponent(existing.id)}`, {
+    method: "PATCH",
+    prefer: "return=minimal",
+    body: patch,
+  });
+  return 1;
+}
+
 async function runBackupImports(analysis) {
   const report = [];
   let imported = 0;
@@ -532,7 +621,10 @@ async function runBackupImports(analysis) {
     };
 
     try {
-      const added = await importRows(key, rows);
+      const added =
+        key === "user_profile"
+          ? await importUserProfile(rows)
+          : await importRows(key, rows);
       imported += added;
       report.push({
         key,

@@ -68,7 +68,7 @@ async function loadHistorySessions(reset = false) {
     if (!reset && historySessionOffset < 0) return;
 
     const query = historyPaginationQuery(
-      "workout_sessions?select=id,session_no,workout_date,plan_id,plan_code,plan_name,total_items,done_items,completion_percent,created_at&order=workout_date.desc,session_no.desc,id.desc",
+      "workout_sessions?select=id,session_no,workout_date,plan_id,plan_code,plan_name,total_items,done_items,completion_percent,created_at,calories_kcal,calories_source&order=workout_date.desc,session_no.desc,id.desc",
       historySessionOffset,
     );
     const data = await supabaseRequest(query);
@@ -112,12 +112,18 @@ function renderWorkoutHistory() {
         ? Number(s.completion_percent)
         : (total ? Math.round((done / total) * 100) : 0);
 
+      const kcal = Number(s.calories_kcal);
+      const caloriesText = s.calories_kcal != null && Number.isFinite(kcal)
+        ? `${Math.round(kcal).toLocaleString("zh-CN")} kcal`
+        : "未配置";
+
       return `
         <div class="history-item">
           <div class="history-title">${sessionNo}</div>
           <div class="muted">计划：${historyEscapeHtml(planLabel)}</div>
           <div class="muted">日期：${date || "—"}</div>
           <div class="muted">完成情况：${done} / ${total}（${pct}%）</div>
+          <div class="muted">力量训练净消耗：${caloriesText}</div>
           <br>
           <button type="button" class="secondary-btn" onclick="toggleWorkoutDetail('${id}')">查看动作详情</button>
           <button type="button" class="secondary-btn" onclick="handleDeleteWorkoutFromHistory('${id}', '${historyEscapeHtml(s.session_no ?? "")}')">🗑 删除这次训练</button>

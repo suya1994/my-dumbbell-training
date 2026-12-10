@@ -11,6 +11,7 @@ let homeCurrentItems = [];
 let homeCompletedCount = 0;
 
 const HOME_NEXT_PLAN_CODE_KEY = "homeNextPlanCode"; // 'A' or 'B'
+const HOME_PENDING_COMPLETION_KEY = "homePendingCompletionV1";
 const TRAINING_COUNTER_PATH = "training_counter?select=id,completed_count&id=eq.1";
 
 const HOME_GROUP_LABELS = {
@@ -33,6 +34,12 @@ function setStatus(text, type = "") {
   if (!box) return;
   box.textContent = text;
   box.className = "status " + type;
+}
+
+function homeNumberOrNull(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 }
 
 function homeEquipmentLabel(equipmentCatalogId) {
@@ -166,7 +173,7 @@ async function loadCurrentPlan() {
     setStatus("正在读取训练计划……");
     const [plans, exercises, equipment, completedCount] = await Promise.all([
       supabaseRequest(
-        "training_plans?select=id,plan_code,name,sort_order&order=plan_code.asc,sort_order.asc,id.asc",
+        "training_plans?select=id,plan_code,name,sort_order,session_calories_kcal&order=plan_code.asc,sort_order.asc,id.asc",
       ),
       supabaseRequest(
         "exercises?select=id,name,group_code,equipment_catalog_id,instructions,is_active&order=group_code.asc,name.asc,id.asc",
@@ -278,6 +285,7 @@ function renderHomePlanViewFromState() {
   if (box) {
     box.innerHTML = `
       <h2>第${nextNo}次训练 · ${escapeHtml(code)}｜${escapeHtml(plan.name || "未命名计划")}</h2>
+      ${renderHomePlanEnergy(plan)}
       ${renderHomePlanItems(items)}
     `;
   }
@@ -295,6 +303,20 @@ function renderHomePlanViewFromState() {
       save.textContent = "完成本次训练";
     }
   }
+}
+
+function renderHomePlanEnergy(plan) {
+  const kcal = homeNumberOrNull(plan?.session_calories_kcal);
+  const kcalText =
+    kcal != null
+      ? `${Math.round(kcal).toLocaleString("zh-CN")} kcal`
+      : "未配置";
+  return `
+    <div class="exercise-detail" style="margin-bottom:10px;">
+      <strong>本次预计净消耗：</strong>${escapeHtml(kcalText)}
+      <span class="muted">（在「身体管理 → 设置」中配置）</span>
+    </div>
+  `;
 }
 
 function renderHomePlanItems(items) {
@@ -417,51 +439,142 @@ async function homeSyncCompletedCountFromSessions() {
   }
 }
 
-async function homeSaveWorkoutSession() {
+function homeGenerateToken() {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch (_) {}
+
+  const bytes = new Uint8Array(16);
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    }
+  } catch (_) {
+    for (let i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, "0"));
+  return [
+    hex.slice(0, 4).join(""),
+    hex.slice(4, 6).join(""),
+    hex.slice(6, 8).join(""),
+    hex.slice(8, 10).join(""),
+    hex.slice(10, 16).join(""),
+  ].join("-");
+}
+
+function homeReadPendingCompletion() {
+  try {
+    const raw = localStorage.getItem(HOME_PENDING_COMPLETION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    if (!parsed.token || !parsed.sessionNo) return null;
+    const age = Date.now() - Number(parsed.createdAt || 0);
+    if (!Number.isFinite(age) || age < 0 || age > 30 * 60 * 1000) return null;
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+function homeWritePendingCompletion(value) {
+  try {
+    localStorage.setItem(HOME_PENDING_COMPLETION_KEY, JSON.stringify(value));
+  } catch (_) {}
+}
+
+function homeClearPendingCompletion() {
+  try {
+    localStorage.removeItem(HOME_PENDING_COMPLETION_KEY);
+  } catch (_) {}
+}
+
+async function homeSaveWorkoutSession(completion) {
   const plan = homeCurrentPlan;
   const items = homeCurrentItems || [];
   const progress = homeGetProgress(items);
-  const sessionNo = homeCompletedCount + 1;
+  const sessionNo = completion?.sessionNo ?? homeCompletedCount + 1;
+  const token = completion?.token ?? homeGenerateToken();
   const completionPercent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
 
-  const sessionRows = await supabaseRequest("workout_sessions", {
-    method: "POST",
-    body: {
-      session_no: sessionNo,
-      workout_date: homeTodayString(),
-      plan_id: plan?.id ?? null,
-      plan_code: plan?.plan_code ?? null,
-      plan_name: plan?.name ?? null,
-      total_items: progress.total,
-      done_items: progress.done,
-      completion_percent: completionPercent,
+  const planCalories = homeNumberOrNull(plan?.session_calories_kcal);
+
+  const row = {
+    session_no: sessionNo,
+    workout_date: homeTodayString(),
+    plan_id: plan?.id ?? null,
+    plan_code: plan?.plan_code ?? null,
+    plan_name: plan?.name ?? null,
+    total_items: progress.total,
+    done_items: progress.done,
+    completion_percent: completionPercent,
+    calories_kcal: planCalories,
+    calories_source: planCalories != null ? "plan_config" : null,
+    plan_calories_snapshot: planCalories,
+    completion_token: token,
+  };
+
+  const inserted = await supabaseRequest(
+    "workout_sessions?on_conflict=completion_token",
+    {
+      method: "POST",
+      prefer: "return=representation,resolution=ignore-duplicates",
+      body: row,
     },
-  });
-  const session = Array.isArray(sessionRows) ? sessionRows[0] : null;
+  );
+
+  let session = Array.isArray(inserted) ? inserted[0] : null;
+
+  if (!session?.id) {
+    // 同一个 completion_token 已经保存过（重试 / 重复点击），取回原会话
+    const existing = await supabaseRequest(
+      `workout_sessions?select=*&completion_token=eq.${encodeURIComponent(token)}&limit=1`,
+    );
+    session = Array.isArray(existing) ? existing[0] : null;
+  }
+
   if (!session?.id) throw new Error("保存训练记录失败（未返回会话ID）。");
 
   if (items.length) {
-    const payload = items.map((item, index) => {
-      const ex = homeExerciseById(item.exercise_id);
-      const status = homeGetItemStatus(item.id) || "todo";
-      return {
-        session_id: session.id,
-        sort_order: index + 1,
-        exercise_id: item.exercise_id ?? null,
-        exercise_name: ex?.name || `动作 #${item.exercise_id}`,
-        group_code: ex?.group_code || null,
-        equipment_label: homeEquipmentLabel(ex?.equipment_catalog_id),
-        sets: item.sets ?? null,
-        reps: item.reps ?? null,
-        duration_seconds: item.duration_seconds ?? null,
-        side: item.side ?? null,
-        status,
-      };
-    });
-    await supabaseRequest("workout_session_items", {
-      method: "POST",
-      body: payload,
-    });
+    const existingItems = await supabaseRequest(
+      `workout_session_items?select=id&session_id=eq.${encodeURIComponent(session.id)}&limit=1`,
+    );
+
+    if (!Array.isArray(existingItems) || !existingItems.length) {
+      const payload = items.map((item, index) => {
+        const ex = homeExerciseById(item.exercise_id);
+        const status = homeGetItemStatus(item.id) || "todo";
+        return {
+          session_id: session.id,
+          sort_order: index + 1,
+          exercise_id: item.exercise_id ?? null,
+          exercise_name: ex?.name || `动作 #${item.exercise_id}`,
+          group_code: ex?.group_code || null,
+          equipment_label: homeEquipmentLabel(ex?.equipment_catalog_id),
+          sets: item.sets ?? null,
+          reps: item.reps ?? null,
+          duration_seconds: item.duration_seconds ?? null,
+          side: item.side ?? null,
+          status,
+        };
+      });
+
+      await supabaseRequest(
+        "workout_session_items?on_conflict=session_id,sort_order",
+        {
+          method: "POST",
+          prefer: "return=representation,resolution=ignore-duplicates",
+          body: payload,
+        },
+      );
+    }
   }
 
   return { session, sessionNo };
@@ -478,6 +591,25 @@ async function completeCurrentHomePlan() {
 
   const code = String(homeCurrentPlan.plan_code || "A").toUpperCase();
   const next = code === "A" ? "B" : "A";
+  const sessionNo = homeCompletedCount + 1;
+  const planId = homeCurrentPlan.id ?? null;
+
+  // 同一计划、同一“下一次训练序号”的未完成提交复用同一个幂等 token，
+  // 这样保存中途失败后重试不会生成重复会话。
+  const savedPending = homeReadPendingCompletion();
+  const pending =
+    savedPending &&
+    String(savedPending.planId ?? "") === String(planId ?? "") &&
+    Number(savedPending.sessionNo) === sessionNo
+      ? savedPending
+      : {
+          planId,
+          sessionNo,
+          token: homeGenerateToken(),
+          createdAt: Date.now(),
+        };
+
+  homeWritePendingCompletion(pending);
 
   const saveBtn = document.getElementById("saveButton");
   if (saveBtn) {
@@ -486,14 +618,18 @@ async function completeCurrentHomePlan() {
   }
 
   try {
-    const { sessionNo } = await homeSaveWorkoutSession();
+    const { sessionNo: savedSessionNo } = await homeSaveWorkoutSession(pending);
+
+    // 会话与动作明细已确认保存，清除待完成标记
+    homeClearPendingCompletion();
+
     try {
-      homeCompletedCount = await homeIncrementCompletedCount(sessionNo);
+      homeCompletedCount = await homeIncrementCompletedCount(savedSessionNo);
     } catch (e) {
       // 记录已保存但计数更新失败，尝试按会话数同步
       const synced = await homeSyncCompletedCountFromSessions();
       if (synced != null) homeCompletedCount = synced;
-      else homeCompletedCount = sessionNo;
+      else homeCompletedCount = savedSessionNo;
     }
 
     try {
@@ -501,7 +637,16 @@ async function completeCurrentHomePlan() {
     } catch (_) {}
     homeSetNextPlanCode(next);
 
-    setStatus(`✅ 已完成第 ${sessionNo} 次训练（${code} 计划），下一次将显示 ${next} 计划`, "ok");
+    const savedKcal = homeNumberOrNull(homeCurrentPlan?.session_calories_kcal);
+    const energyText =
+      savedKcal != null
+        ? `，本次力量训练净消耗 ${Math.round(savedKcal).toLocaleString("zh-CN")} kcal`
+        : "，该计划未配置热量（不计入已记录消耗）";
+
+    setStatus(
+      `✅ 已完成第 ${savedSessionNo} 次训练（${code} 计划）${energyText}，下一次将显示 ${next} 计划`,
+      "ok",
+    );
     await loadCurrentPlan();
   } catch (error) {
     console.error("完成训练失败：", error);

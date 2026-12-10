@@ -1,0 +1,443 @@
+/* =========================================================
+   body.css
+   身体管理页面专用样式
+
+   只补充该页面需要的布局与小组件，
+   公共卡片、按钮、输入框、底部导航仍来自 style.css。
+========================================================= */
+
+
+/* =========================================================
+   日期选择
+========================================================= */
+
+.body-datebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.body-date-input {
+    flex: 1 1 150px;
+    min-width: 0;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+.body-datebar .mini-btn {
+    min-height: 42px;
+    padding: 8px 12px;
+}
+
+
+/* =========================================================
+   Tab
+========================================================= */
+
+.body-tabs {
+    margin-top: 2px;
+}
+
+.body-tabs .tab {
+    padding: 10px 4px;
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   总览数字与明细
+========================================================= */
+
+.body-big {
+    margin: 12px 0 10px;
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: .5px;
+}
+
+.body-breakdown {
+    display: grid;
+    gap: 0;
+}
+
+.body-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f2f2f2;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.body-row:last-child {
+    border-bottom: 0;
+}
+
+.body-row-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.body-row-main {
+    font-weight: 600;
+}
+
+.body-row-sub {
+    margin-top: 2px;
+    color: #999;
+    font-size: 12px;
+}
+
+.body-row-value {
+    flex: 0 0 auto;
+    text-align: right;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.body-row-value.is-muted {
+    color: #999;
+    font-weight: 500;
+}
+
+.body-warning {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff7ed;
+    color: #9a6a35;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.body-total-line {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #eee;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.body-quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+
+/* =========================================================
+   表单
+========================================================= */
+
+.body-form-top {
+    margin-top: 12px;
+}
+
+.body-hint {
+    margin-top: 8px;
+}
+
+.body-preview {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fafafa;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   当天饮食
+========================================================= */
+
+.body-meal {
+    margin-top: 14px;
+}
+
+.body-meal:first-child {
+    margin-top: 0;
+}
+
+.body-meal-title {
+    margin-bottom: 6px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.body-entry {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f3f3f3;
+}
+
+.body-entry:last-child {
+    border-bottom: 0;
+}
+
+.body-entry-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.body-entry-name {
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.body-entry-sub {
+    margin-top: 2px;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.body-entry-kcal {
+    flex: 0 0 auto;
+    text-align: right;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.body-entry-kcal .mini-btn {
+    margin-top: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+}
+
+
+/* =========================================================
+   最近 14 天
+========================================================= */
+
+.body-recent {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.body-recent-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: #fafafa;
+    color: #333;
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .12s ease;
+}
+
+.body-recent-item:active {
+    transform: scale(.99);
+}
+
+.body-recent-item.is-active {
+    border-color: #222;
+    background: #fff;
+}
+
+.body-recent-date {
+    font-weight: 600;
+}
+
+.body-recent-meta {
+    color: #888;
+    font-size: 12px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   食物库
+========================================================= */
+
+.body-details {
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: #fcfcfc;
+}
+
+.body-details summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #555;
+}
+
+.body-food-list {
+    margin-top: 12px;
+}
+
+.body-food-item {
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #fff;
+}
+
+.body-food-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.body-food-name {
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.body-food-meta {
+    margin-top: 3px;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.body-food-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 9px;
+}
+
+.body-food-actions .mini-btn {
+    padding: 6px 10px;
+}
+
+.body-empty {
+    padding: 8px 0;
+    color: #999;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   列表 / 力量训练计划
+========================================================= */
+
+.body-list {
+    margin-top: 12px;
+}
+
+.body-plan-item {
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fcfcfc;
+}
+
+.body-plan-head {
+    margin-bottom: 8px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.body-plan-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.body-plan-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: #777;
+}
+
+.body-plan-grid input {
+    width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    padding: 8px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+.body-plan-actions {
+    margin-top: 9px;
+}
+
+.body-plan-actions .mini-btn {
+    padding: 7px 12px;
+}
+
+.body-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f1f1;
+    color: #777;
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+
+/* =========================================================
+   说明
+========================================================= */
+
+.body-notes p {
+    margin: 0 0 7px;
+}
+
+.body-notes p:last-child {
+    margin-bottom: 0;
+}
+
+
+/* =========================================================
+   手机端
+========================================================= */
+
+@media (max-width: 480px) {
+
+    .body-quick-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .body-plan-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .body-big {
+        font-size: 29px;
+    }
+
+    .body-tabs .tab {
+        font-size: 12px;
+    }
+
+}
