@@ -81,7 +81,6 @@ function flSimpleToDb({ name, unitName, amount, calories, protein, fat, carbs, n
 
   if (unit === "g" && amt === 100) {
     payload.base_type = "100g";
-    payload.base_amount = 100;
     payload.serving_label = null;
     payload.serving_size = null;
     payload.serving_unit = null;
@@ -89,7 +88,6 @@ function flSimpleToDb({ name, unitName, amount, calories, protein, fat, carbs, n
   }
   if (unit === "ml" && amt === 100) {
     payload.base_type = "100ml";
-    payload.base_amount = 100;
     payload.serving_label = null;
     payload.serving_size = null;
     payload.serving_unit = null;
@@ -97,7 +95,6 @@ function flSimpleToDb({ name, unitName, amount, calories, protein, fat, carbs, n
   }
   if (unit === "g") {
     payload.base_type = "serving";
-    payload.base_amount = 1;
     payload.serving_label = null;
     payload.serving_size = amt ?? 1;
     payload.serving_unit = "g";
@@ -105,15 +102,13 @@ function flSimpleToDb({ name, unitName, amount, calories, protein, fat, carbs, n
   }
   if (unit === "ml") {
     payload.base_type = "serving";
-    payload.base_amount = 1;
     payload.serving_label = null;
     payload.serving_size = amt ?? 1;
     payload.serving_unit = "ml";
     return payload;
   }
-  // 自定义单位，如 个/碗
+  // 自定义单位，如 个/碗（需要 foods_serving_basis_check 允许 serving_unit 为空）
   payload.base_type = "serving";
-  payload.base_amount = 1;
   payload.serving_label = unit || "份";
   payload.serving_size = amt ?? 1;
   payload.serving_unit = null;
