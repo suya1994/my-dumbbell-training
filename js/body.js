@@ -46,6 +46,8 @@ let bodyDay = {
   weight: null,
 };
 
+let bodyRecentMetrics = [];
+
 /* =========================================================
    基础工具
 ========================================================= */
@@ -256,7 +258,7 @@ async function bodyLoadDay(dateString) {
   await bodyAutoCleanupOldEntries();
   const retentionStart = bodyDateAdd(bodyTodayString(), -(BODY_RETENTION_DAYS - 1));
 
-  const [entries, steps, runs, energy, sessions, weightRows, recent] =
+  const [entries, steps, runs, energy, sessions, weightRows, recent, recentMetrics, dayMetricRows] =
     await Promise.all([
       supabaseRequest(
         `food_entries?select=*&record_date=eq.${dateString}&order=created_at.asc`,
@@ -279,6 +281,12 @@ async function bodyLoadDay(dateString) {
       supabaseRequest(
         `food_entries?select=record_date,calories,protein_g,fat_g,carbs_g&record_date=gte.${retentionStart}&order=record_date.desc`,
       ),
+      supabaseRequest(
+        `body_metrics?select=record_date,weight_kg,waist_cm,hip_cm&order=record_date.desc&limit=2`,
+      ),
+      supabaseRequest(
+        `body_metrics?select=*&record_date=eq.${dateString}&limit=1`,
+      ),
     ]);
 
   bodyDay = {
@@ -291,9 +299,14 @@ async function bodyLoadDay(dateString) {
       Array.isArray(weightRows) && weightRows.length
         ? bodyNum(weightRows[0].weight_kg)
         : null,
+    metric:
+      Array.isArray(dayMetricRows) && dayMetricRows.length
+        ? dayMetricRows[0]
+        : null,
   };
 
   bodyRecentEntries = Array.isArray(recent) ? recent : [];
+  bodyRecentMetrics = Array.isArray(recentMetrics) ? recentMetrics : [];
 
   // 兼容：如果训练完成时计划还没配置热量，之后配置了，可自动补记到当天未配置的记录。
   await bodyBackfillMissingSessionCalories();
@@ -521,8 +534,37 @@ function bodyRow(label, value, sub = "", muted = false) {
   `;
 }
 
+function bodyRenderRecentMetrics() {
+  const box = document.getElementById("overviewBodyRecent");
+  if (!box) return;
+  if (!bodyRecentMetrics.length) {
+    box.innerHTML = '<div class="muted">暂无身体数据。</div>';
+    return;
+  }
+  const fmtMetric = (label, v, unit) => {
+    const n = bodyNum(v);
+    return n != null && n > 0 ? `${label} ${bodyFmt(n, 1)} ${unit}` : null;
+  };
+  box.innerHTML = bodyRecentMetrics.map((m) => {
+    const date = bodyEscape(bodyShortDateLabel(m.record_date || ""));
+    const parts = [
+      fmtMetric("体重", m.weight_kg, "kg"),
+      fmtMetric("腰围", m.waist_cm, "cm"),
+      fmtMetric("臀围", m.hip_cm, "cm"),
+    ].filter(Boolean);
+    return `
+      <div class="body-row">
+        <div class="body-row-label">
+          <div class="body-row-main">${date}</div>
+          <div class="body-row-sub">${parts.length ? parts.join(" · ") : "当天没有有效身体数据"}</div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
 function bodyRenderOverview() {
   const c = bodyComputeDay();
+  bodyRenderRecentMetrics();
 
   const totalEl = document.getElementById("overviewTotal");
   if (totalEl) {
@@ -780,10 +822,18 @@ function bodyRenderFoodSelect() {
   if (!select) return;
 
   const previous = select.value;
-  const activeFoods = bodyFoods.filter((food) => food.is_active !== false);
+  const keyword = (document.getElementById("entryFoodSearch")?.value || "")
+    .trim()
+    .toLowerCase();
+  const activeFoods = bodyFoods.filter((food) => {
+    if (food.is_active === false) return false;
+    if (!keyword) return true;
+    const hay = `${food.name || ""} ${food.serving_label || ""} ${food.note || ""}`.toLowerCase();
+    return hay.includes(keyword);
+  });
 
   if (!activeFoods.length) {
-    select.innerHTML = '<option value="">请先在下方新建食物</option>';
+    select.innerHTML = '<option value="">没有匹配的食物</option>';
     bodyOnEntryFoodChange();
     return;
   }
@@ -799,9 +849,15 @@ function bodyRenderFoodSelect() {
 
   if (previous && activeFoods.some((food) => String(food.id) === previous)) {
     select.value = previous;
+  } else {
+    select.value = String(activeFoods[0].id);
   }
 
   bodyOnEntryFoodChange();
+}
+
+function bodyOnFoodSearch() {
+  bodyRenderFoodSelect();
 }
 
 function bodyOnEntryFoodChange() {
@@ -853,6 +909,12 @@ function bodyOnEntryFoodChange() {
     } else {
       hint.textContent = "该食物没有份量定义，只能按克 / 毫升或基础份记录。";
     }
+  }
+
+  const noteBox = document.getElementById("entryFoodNote");
+  if (noteBox) {
+    const note = (food?.note || "").trim();
+    noteBox.textContent = note ? `备注：${note}` : "";
   }
 
   bodyUpdateEntryPreview();
@@ -1770,9 +1832,63 @@ function bodyUpdateProfileBmrPreview() {
   }`;
 }
 
+function bodyRenderMetricForm() {
+  const m = bodyDay.metric || {};
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
+  set("metricWeight", m.weight_kg ?? "");
+  set("metricWaist", m.waist_cm ?? "");
+  set("metricHip", m.hip_cm ?? "");
+}
+
+async function bodySaveMetrics() {
+  const weight = bodyNum(document.getElementById("metricWeight")?.value);
+  const waist = bodyNum(document.getElementById("metricWaist")?.value);
+  const hip = bodyNum(document.getElementById("metricHip")?.value);
+
+  if (weight == null && waist == null && hip == null) {
+    alert("请至少填写一项身体数据。");
+    return;
+  }
+  if (weight != null && weight <= 0) { alert("体重需要大于 0。"); return; }
+  if (waist != null && waist <= 0) { alert("腰围需要大于 0。"); return; }
+  if (hip != null && hip <= 0) { alert("臀围需要大于 0。"); return; }
+
+  const payload = {
+    record_date: bodySelectedDate,
+    weight_kg: weight,
+    waist_cm: waist,
+    hip_cm: hip,
+  };
+
+  try {
+    const existing = await supabaseRequest(
+      `body_metrics?select=id&record_date=eq.${bodySelectedDate}&limit=1`,
+    );
+
+    if (Array.isArray(existing) && existing.length) {
+      await supabaseRequest(`body_metrics?id=eq.${existing[0].id}`, {
+        method: "PATCH",
+        body: payload,
+      });
+    } else {
+      await supabaseRequest("body_metrics", {
+        method: "POST",
+        body: payload,
+      });
+    }
+
+    bodySetStatus("身体数据已保存。", "ok");
+    await bodyReloadDay();
+  } catch (error) {
+    console.error("保存身体数据失败：", error);
+    alert("保存失败：" + (error?.message || String(error)));
+  }
+}
+
 function bodyRenderSettings() {
   bodyFillProfileForm();
   bodyUpdateProfileBmrPreview();
+  bodyRenderMetricForm();
 
   const box = document.getElementById("planCalorieList");
   if (!box) return;

@@ -15,6 +15,7 @@
 
     <link rel="stylesheet" href="css/loading.css">
     <link rel="stylesheet" href="css/analysis.css">
+    <link rel="stylesheet" href="css/metrics.css">
 
 
 
@@ -74,6 +75,13 @@
             <button type="button" onclick="showAnalysisSection('yearlySection', this)">
 
                 📈 每年
+
+            </button>
+
+
+            <button type="button" onclick="showAnalysisSection('bodySection', this)">
+
+                📏 身体
 
             </button>
 
@@ -383,6 +391,394 @@
 
 
         <!-- =====================================================
+          身体
+          ====================================================== -->
+
+        <section id="bodySection" class="analysis-section hidden">
+
+        <!-- =====================================================
+        本月变化
+        ====================================================== -->
+
+        <div class="card">
+
+            <h2>
+                📊 本月变化
+            </h2>
+
+            <div class="muted">
+
+                本月平均只计算实际记录过的数据。
+                没有记录的项目不会按 0 参与计算。
+
+            </div>
+
+
+            <!-- =================================================
+            本月平均
+            ================================================== -->
+
+            <div class="metric-section">
+
+                <div class="metric-section-title">
+                    本月平均
+                </div>
+
+
+                <div class="metric-summary-grid">
+
+
+                    <!-- 体重 -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            体重
+                        </div>
+
+                        <div>
+                            <strong id="monthlyAverageWeight" class="metric-summary-number">
+
+                                —
+
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                kg
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <!-- 腰围 -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            腰围
+                        </div>
+
+                        <div>
+                            <strong id="monthlyAverageWaist" class="metric-summary-number">
+
+                                —
+
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                cm
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <!-- 臀围 -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            臀围
+                        </div>
+
+                        <div>
+                            <strong id="monthlyAverageHip" class="metric-summary-number">
+
+                                —
+
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                cm
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+            相比月初
+            ================================================== -->
+
+
+
+            <div class="metric-section">
+
+                <div class="metric-section-title">
+                    相比月初
+                </div>
+
+
+                <div id="monthlyChangeSummary" class="metric-summary-grid">
+
+
+                    <!-- ================================
+        体重
+        ================================= -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            体重
+                        </div>
+
+                        <div>
+                            <strong id="monthlyChangeWeight" class="metric-summary-number">
+                                —
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                kg
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================================
+        腰围
+        ================================= -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            腰围
+                        </div>
+
+                        <div>
+                            <strong id="monthlyChangeWaist" class="metric-summary-number">
+                                —
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                cm
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================================
+        臀围
+        ================================= -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            臀围
+                        </div>
+
+                        <div>
+                            <strong id="monthlyChangeHip" class="metric-summary-number">
+                                —
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                cm
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+            <!-- =================================================
+相比上月平均值
+================================================== -->
+
+            <div class="metric-section">
+
+                <div class="metric-section-title">
+                    相比上月平均值
+                </div>
+
+
+                <div id="monthlyPreviousAverageSummary" class="metric-summary-grid">
+
+
+                    <!-- ================================
+        体重
+        ================================= -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            体重
+                        </div>
+
+                        <div>
+                            <strong id="monthlyPreviousAverageWeight" class="metric-summary-number">
+                                —
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                kg
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================================
+        腰围
+        ================================= -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            腰围
+                        </div>
+
+                        <div>
+                            <strong id="monthlyPreviousAverageWaist" class="metric-summary-number">
+                                —
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                cm
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================================
+        臀围
+        ================================= -->
+
+                    <div class="metric-summary-item">
+
+                        <div class="metric-summary-label">
+                            臀围
+                        </div>
+
+                        <div>
+                            <strong id="monthlyPreviousAverageHip" class="metric-summary-number">
+                                —
+                            </strong>
+
+                            <span class="metric-summary-unit">
+                                cm
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+<!-- =====================================================
+         最近 30 次变化
+        ====================================================== -->
+
+        <div class="card">
+
+            <h2>
+                📈 最近 30 次变化
+            </h2>
+
+            <div class="muted">
+
+                按记录顺序观察最近 30 次身体数据变化。
+                没有记录该指标的日期会自动跳过。
+
+            </div>
+
+
+            <div class="metric-switcher">
+
+
+                <button type="button" id="monthlyMetricWeightButton" class="metric-switch-btn active"
+                    onclick="switchMonthlyMetric('weight')">
+
+                    体重
+
+                </button>
+
+
+                <button type="button" id="monthlyMetricWaistButton" class="metric-switch-btn"
+                    onclick="switchMonthlyMetric('waist')">
+
+                    腰围
+
+                </button>
+
+
+                <button type="button" id="monthlyMetricHipButton" class="metric-switch-btn"
+                    onclick="switchMonthlyMetric('hip')">
+
+                    臀围
+
+                </button>
+
+
+            </div>
+
+
+            <div class="metric-chart-container metric-monthly-chart">
+
+                <canvas id="monthlyTrendChart"></canvas>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- =====================================================
+        最近身体数据
+        ====================================================== -->
+
+        <div class="card">
+
+            <h2>
+                📝 最近身体数据
+            </h2>
+
+            <div class="muted">
+
+                最近记录只在这里预览。
+                完整身体数据历史统一放在「历史记录」。
+
+            </div>
+
+
+            <div id="metricsHistory">
+
+                <div class="muted">
+                    正在读取身体数据……
+                </div>
+
+            </div>
+
+
+            <div class="muted">
+                身体数据记录入口：身体管理 → 设置 → 记录身体数据。
+            </div>
+
+        </div>
+
+
+        </section>
+
+
+        <!-- =====================================================
           页面底部
           ====================================================== -->
 
@@ -408,9 +804,6 @@
     <script src="js/api.js"></script>
 
 
-    <script src="js/metrics.js"></script>
-
-
     <!-- Chart.js（本地打包，避免 CDN 超时导致图表不显示） -->
 
     <script src="js/vendor/chart.umd.min.js"></script>
@@ -418,6 +811,7 @@
 
     <!-- 统计逻辑 -->
 
+    <script src="js/metrics.js"></script>
     <script src="js/analysis.js"></script>
 
 
@@ -425,6 +819,7 @@
     <script src="js/ai-plan.js"></script>
 
     <script src="js/app.js"></script>
+
 
 
 
@@ -501,6 +896,16 @@
                 if (typeof updateTrendAnalysis === "function") {
 
                     updateTrendAnalysis();
+
+                }
+
+            }
+
+            if (sectionId === "bodySection") {
+
+                if (typeof loadBodyMetrics === "function") {
+
+                    loadBodyMetrics();
 
                 }
 

@@ -48,10 +48,7 @@
 
                 </div>
 
-                <button type="button" class="header-settings" onclick="window.location.href='metrics.html'"
-                    aria-label="身体数据与趋势" title="身体数据与趋势">
-                    📏
-                </button>
+
 
             </div>
 
@@ -115,6 +112,18 @@
             <div class="card">
 
                 <h2>
+                    📏 最近身体数据
+                </h2>
+
+                <div id="overviewBodyRecent" class="body-breakdown">
+                    <div class="muted">暂无身体数据。</div>
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <h2>
                     🔥 已记录消耗
                 </h2>
 
@@ -163,23 +172,6 @@
             </div>
 
 
-            <div class="card">
-
-                <h2>
-                    📏 身体数据
-                </h2>
-
-                <div class="muted">
-                    体重 / 腰围 / 臀围、本月变化与最近 30 次趋势仍保留在独立页面。
-                </div>
-
-                <br>
-
-                <button type="button" class="secondary-btn" onclick="window.location.href='metrics.html'">
-                    打开身体数据与趋势
-                </button>
-
-            </div>
 
         </section>
 
@@ -211,8 +203,13 @@
                     </label>
 
                     <label>
+                        搜索食物
+                        <input id="entryFoodSearch" type="text" placeholder="输入名称筛选..." oninput="bodyOnFoodSearch()">
+                    </label>
+
+                    <label class="span-2">
                         食物
-                        <select id="entryFood" onchange="bodyOnEntryFoodChange()"></select>
+                        <select id="entryFood" size="5" onchange="bodyOnEntryFoodChange()"></select>
                     </label>
 
                     <label>
@@ -233,6 +230,7 @@
                 </div>
 
                 <div id="entryHint" class="muted body-hint"></div>
+                <div id="entryFoodNote" class="muted body-hint"></div>
 
                 <br>
 
@@ -486,6 +484,44 @@
 
                 <button type="button" class="primary-btn" onclick="bodySaveProfile()">
                     保存个人资料
+                </button>
+
+            </div>
+
+
+            <div class="card">
+
+                <h2>
+                    📏 记录身体数据
+                </h2>
+
+                <div class="muted">
+                    记录所选日期（顶部日期）的体重 / 腰围 / 臀围。建议每周固定一天早晨空腹记录。
+                </div>
+
+                <div class="form-grid body-form-top">
+
+                    <label>
+                        体重 kg
+                        <input id="metricWeight" type="number" step="0.1" min="0" placeholder="例如 52.0">
+                    </label>
+
+                    <label>
+                        腰围 cm
+                        <input id="metricWaist" type="number" step="0.1" min="0" placeholder="例如 68.0">
+                    </label>
+
+                    <label>
+                        臀围 cm
+                        <input id="metricHip" type="number" step="0.1" min="0" placeholder="例如 91.0">
+                    </label>
+
+                </div>
+
+                <br>
+
+                <button type="button" class="primary-btn" onclick="bodySaveMetrics()">
+                    保存身体数据
                 </button>
 
             </div>
