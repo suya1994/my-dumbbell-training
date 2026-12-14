@@ -392,7 +392,7 @@
                 </h2>
 
                 <div class="muted">
-                    手动填写距离、步数和消耗；跑步步数会从全天步数中扣除。
+                    手动填写距离、消耗和时长。步数可选填；填了时长和步频会自动估算步数（步数 = 步频 × 时长）。
                 </div>
 
                 <div class="form-grid body-form-top">
@@ -403,16 +403,28 @@
                     </label>
 
                     <label>
-                        步数
-                        <input id="runSteps" type="number" step="1" min="0" placeholder="例如 5200">
-                    </label>
-
-                    <label>
                         消耗 kcal
                         <input id="runCalories" type="number" step="1" min="0" placeholder="例如 260">
                     </label>
 
+                    <label>
+                        时长 分钟
+                        <input id="runDuration" type="number" step="0.1" min="0" placeholder="例如 30" oninput="bodyAutoCalcRunSteps()">
+                    </label>
+
+                    <label>
+                        步频 步/分钟
+                        <input id="runCadence" type="number" step="1" min="0" placeholder="可选，例如 170" oninput="bodyAutoCalcRunSteps()">
+                    </label>
+
+                    <label>
+                        跑步步数
+                        <input id="runSteps" type="number" step="1" min="0" placeholder="可选，可自动估算">
+                    </label>
+
                 </div>
+
+                <div id="runStepsHint" class="muted body-hint"></div>
 
                 <br>
 
@@ -597,7 +609,7 @@
 
                     <p>· 步行换算使用固定参数：步幅 60 cm、系数 0.4 kcal/kg/km，体重取当天或之前最近一次记录。</p>
 
-                    <p>· 跑步只记录距离、步数和卡路里，全部手动填写。</p>
+                    <p>· 跑步手动填写距离、卡路里、时长；步数可选。填时长+步频时自动估算步数（步数=步频×时长），用于从全天步数扣除。</p>
 
                     <p>· 食物、份量、体重、BMR 与步行参数都会在录入时保存快照，之后调整不影响历史。</p>
 

@@ -429,11 +429,16 @@ function bodyComputeDay() {
 
   const totalSteps = stepsRow ? Math.trunc(Number(stepsRow.steps)) : null;
 
-  // 跑步步数由用户手动录入，用于从全天总步数中扣除。
+  // 跑步步数用于从全天总步数中扣除；未填步数的跑步记录单独计数。
   let runSteps = 0;
+  let runMissingSteps = 0;
   bodyDay.runs.forEach((run) => {
     const steps = bodyIntOrNull(run.steps);
-    if (steps != null && steps >= 0) runSteps += steps;
+    if (steps != null && steps >= 0) {
+      runSteps += steps;
+    } else {
+      runMissingSteps += 1;
+    }
   });
 
   const walkingSteps =
@@ -498,6 +503,7 @@ function bodyComputeDay() {
     walkWeight,
     totalSteps,
     runSteps,
+    runMissingSteps,
     walkingSteps,
     walkKm,
     walkKcal,
@@ -608,8 +614,8 @@ function bodyRenderOverview() {
         `${bodyFmtKcal(c.runKcal)} kcal`,
         c.runCount
           ? `${c.runCount} 条 · ${bodyFmt(c.runKm, 2)} km · ${c.runSteps} 步${
-              c.runMissingKcal ? ` · ${c.runMissingKcal} 条未填热量` : ""
-            }`
+              c.runMissingSteps ? "（部分未填步数）" : ""
+            }${c.runMissingKcal ? ` · ${c.runMissingKcal} 条未填热量` : ""}`
           : "当天没有跑步记录",
         c.runCount === 0,
       ),
@@ -635,6 +641,11 @@ function bodyRenderOverview() {
     }
     if (c.totalSteps != null && c.walkKcal == null) {
       messages.push("体重未配置，无法计算步行净消耗。");
+    }
+    if (c.runMissingSteps) {
+      messages.push(
+        `${c.runMissingSteps} 条跑步记录未填步数，步行消耗可能略偏高（可用时长 × 步频估算步数）。`,
+      );
     }
     if (c.runMissingKcal) {
       messages.push(`${c.runMissingKcal} 条跑步记录缺少热量，未计入。`);
@@ -1555,53 +1566,97 @@ async function bodySaveSteps() {
   }
 }
 
+async function bodyAutoCalcRunSteps() {
+  const hint = document.getElementById("runStepsHint");
+  const duration = bodyNum(document.getElementById("runDuration")?.value);
+  const cadence = bodyNum(document.getElementById("runCadence")?.value);
+
+  if (duration != null && duration > 0 && cadence != null && cadence > 0) {
+    const steps = Math.round(duration * cadence);
+    const input = document.getElementById("runSteps");
+    if (input) input.value = String(steps);
+    if (hint) {
+      hint.textContent = `已按 步频 × 时长 估算：${bodyFmt(steps, 0)} 步（可手动修改）。`;
+    }
+    return;
+  }
+
+  if (hint) {
+    hint.textContent = "跑步步数可留空；填写“时长 + 步频”会自动估算。";
+  }
+}
+
 async function bodySaveRun() {
   const distance = bodyNum(document.getElementById("runDistance")?.value);
-  const steps = bodyIntOrNull(document.getElementById("runSteps")?.value);
   const calories = bodyNum(document.getElementById("runCalories")?.value);
+  const duration = bodyNum(document.getElementById("runDuration")?.value);
+  const cadence = bodyNum(document.getElementById("runCadence")?.value);
+  let steps = bodyIntOrNull(document.getElementById("runSteps")?.value);
 
   if (distance == null || distance <= 0) {
     alert("请填写大于 0 的跑步距离。");
-    return;
-  }
-  if (steps == null || steps < 0) {
-    alert("请填写不小于 0 的跑步步数。");
     return;
   }
   if (calories == null || calories < 0) {
     alert("请填写不小于 0 的消耗卡路里。");
     return;
   }
+  if (duration != null && duration < 0) {
+    alert("跑步时长不能小于 0。");
+    return;
+  }
+  if (steps != null && steps < 0) {
+    alert("跑步步数不能小于 0。");
+    return;
+  }
+
+  // 步数留空时，如果填了时长和步频，自动估算。
+  if (steps == null && duration != null && duration > 0 && cadence != null && cadence > 0) {
+    steps = Math.round(duration * cadence);
+  }
 
   const payload = {
     record_date: bodySelectedDate,
     distance_km: distance,
-    steps,
+    steps: steps,
     calories_kcal: calories,
+    duration_min: duration,
     updated_at: bodyNowIso(),
   };
 
   try {
-    if (bodyEditingRunId) {
-      await supabaseRequest(
-        `run_records?id=eq.${encodeURIComponent(bodyEditingRunId)}`,
-        { method: "PATCH", body: payload, prefer: "return=minimal" },
-      );
-      bodySetStatus("跑步记录已更新。", "ok");
-    } else {
-      await supabaseRequest("run_records", { method: "POST", body: payload });
-      bodySetStatus("跑步记录已保存。", "ok");
-    }
-    try {
-      await bodyEnsureEnergySnapshot(bodySelectedDate, bodyDay.weight);
-    } catch (error) {
-      console.warn("保存当天 BMR 快照失败（不影响记录）：", error);
-    }
-    bodyResetRunForm();
-    await bodyReloadDay();
+    await bodyPersistRun(payload);
+    bodySetStatus(
+      steps == null
+        ? "跑步记录已保存（未填步数，步行消耗可能略偏高）。"
+        : "跑步记录已保存。",
+      "ok",
+    );
+    await bodyAfterRunSaved();
   } catch (error) {
     console.error("保存跑步失败：", error);
     const message = String(error?.message || error);
+
+    // 时长列还没有执行 SQL 时，先按旧字段保存，避免整个跑步记录无法录入。
+    if (
+      message.includes("duration_min") &&
+      /column|PGRST204/i.test(message)
+    ) {
+      const fallback = { ...payload };
+      delete fallback.duration_min;
+      try {
+        await bodyPersistRun(fallback);
+        alert(
+          "数据库还没有 run_records.duration_min 字段，本次已先保存距离 / 步数 / 卡路里。\n请执行 docs/sql-v5-run-duration.sql 后，重新编辑保存即可补上时长。",
+        );
+        await bodyAfterRunSaved();
+        return;
+      } catch (innerError) {
+        alert("保存跑步失败：\n" + String(innerError?.message || innerError));
+        return;
+      }
+    }
+
     if (message.includes("steps") && /column|PGRST204/i.test(message)) {
       alert(
         "保存失败：数据库还没有 run_records.steps 字段。\n请先在 Supabase SQL Editor 执行 docs/sql-v5-run-steps.sql。",
@@ -1612,12 +1667,37 @@ async function bodySaveRun() {
   }
 }
 
+async function bodyPersistRun(payload) {
+  if (bodyEditingRunId) {
+    await supabaseRequest(
+      `run_records?id=eq.${encodeURIComponent(bodyEditingRunId)}`,
+      { method: "PATCH", body: payload, prefer: "return=minimal" },
+    );
+    return;
+  }
+  await supabaseRequest("run_records", { method: "POST", body: payload });
+}
+
+async function bodyAfterRunSaved() {
+  try {
+    await bodyEnsureEnergySnapshot(bodySelectedDate, bodyDay.weight);
+  } catch (error) {
+    console.warn("保存当天 BMR 快照失败（不影响记录）：", error);
+  }
+  bodyResetRunForm();
+  await bodyReloadDay();
+}
+
 function bodyResetRunForm() {
   bodyEditingRunId = null;
-  ["runDistance", "runSteps", "runCalories"].forEach((id) => {
-    const element = document.getElementById(id);
-    if (element) element.value = "";
-  });
+  ["runDistance", "runCalories", "runDuration", "runCadence", "runSteps"].forEach(
+    (id) => {
+      const element = document.getElementById(id);
+      if (element) element.value = "";
+    },
+  );
+  const hint = document.getElementById("runStepsHint");
+  if (hint) hint.textContent = "";
   const button = document.getElementById("saveRunButton");
   if (button) button.textContent = "保存跑步";
   const cancel = document.getElementById("cancelRunEditButton");
@@ -1634,8 +1714,11 @@ function bodyEditRun(runId) {
     if (element) element.value = value ?? "";
   };
   set("runDistance", run.distance_km);
-  set("runSteps", run.steps);
   set("runCalories", run.calories_kcal);
+  set("runDuration", run.duration_min);
+  set("runCadence", "");
+  set("runSteps", run.steps);
+  bodyAutoCalcRunSteps();
 
   const button = document.getElementById("saveRunButton");
   if (button) button.textContent = "保存修改";
@@ -1674,10 +1757,13 @@ function bodyRenderActivity() {
   const hint = document.getElementById("stepsHint");
   if (hint) {
     if (bodyDay.steps) {
+      const missing = c.runMissingSteps
+        ? ` · ${c.runMissingSteps} 条跑步未填步数（步行消耗可能略偏高）`
+        : "";
       hint.textContent = `已保存 ${c.totalSteps} 步 · 跑步扣除 ${c.runSteps} 步 · 步行 ${c.walkingSteps} 步 · 体重 ${bodyFmt(
         c.walkWeight,
         1,
-      )} kg`;
+      )} kg${missing}`;
     } else {
       hint.textContent = "尚未保存当天步数。保存时会记录当时的体重快照。";
     }
@@ -1694,7 +1780,14 @@ function bodyRenderActivity() {
         "",
         c.totalSteps == null,
       ),
-      bodyRow("跑步步数", `${c.runSteps} 步`, "手动录入，用于从全天步数中扣除"),
+      bodyRow(
+        "跑步步数",
+        `${c.runSteps} 步`,
+        c.runMissingSteps
+          ? `${c.runMissingSteps} 条跑步未填步数，步行消耗可能略偏高`
+          : "用于从全天步数中扣除",
+        c.runMissingSteps > 0,
+      ),
       bodyRow(
         "步行步数",
         c.walkingSteps != null ? `${c.walkingSteps} 步` : "—",
@@ -1745,6 +1838,10 @@ function bodyRenderRunList() {
         run.calories_kcal != null
           ? `${bodyFmtKcal(run.calories_kcal)} kcal`
           : "热量未记录";
+      const duration =
+        run.duration_min != null
+          ? ` · ${bodyFmt(run.duration_min, 1)} 分钟`
+          : "";
       return `
         <div class="body-food-item">
           <div class="body-food-head">
@@ -1753,7 +1850,7 @@ function bodyRenderRunList() {
                 🏃 ${distance}
               </div>
               <div class="body-food-meta">
-                ${steps} · ${kcal}
+                ${steps} · ${kcal}${duration}
               </div>
             </div>
           </div>
