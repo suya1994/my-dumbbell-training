@@ -871,6 +871,15 @@ function bodyOnFoodSearch() {
   bodyRenderFoodSelect();
 }
 
+function bodyOnEntryFoodSelected() {
+  bodyOnEntryFoodChange();
+
+  // 选完食物后把数量重置为 1，方便直接填写实际份数。
+  const amountInput = document.getElementById("entryAmount");
+  if (amountInput) amountInput.value = "1";
+  bodyUpdateEntryPreview();
+}
+
 function bodyOnEntryFoodChange() {
   const foodSelect = document.getElementById("entryFood");
   const unitSelect = document.getElementById("entryUnit");
