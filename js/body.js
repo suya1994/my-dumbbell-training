@@ -1106,10 +1106,30 @@ function bodyRenderDietRecent() {
    饮食操作
 ========================================================= */
 
+function bodySyncQuickCaloriesHint() {
+  const unit = document.getElementById("quickCaloriesUnit")?.value || "kcal";
+  const raw = bodyNum(document.getElementById("quickCalories")?.value);
+  const hint = document.getElementById("quickCaloriesHint");
+  if (!hint) return;
+  if (raw == null) { hint.textContent = ""; return; }
+  if (unit === "kj") {
+    hint.textContent = `≈ ${bodyFmt(raw / 4.184, 1)} kcal（保存时按 kcal 存储）`;
+  } else {
+    hint.textContent = raw > 0 ? `≈ ${bodyFmt(raw * 4.184, 1)} kJ` : "";
+  }
+}
+
 async function bodyAddQuickEntry() {
   const meal = document.getElementById("quickMeal")?.value || "snack";
   const name = (document.getElementById("quickName")?.value || "").trim() || "快速记录";
-  const calories = bodyNum(document.getElementById("quickCalories")?.value);
+  const caloriesRaw = bodyNum(document.getElementById("quickCalories")?.value);
+  const caloriesUnit = document.getElementById("quickCaloriesUnit")?.value || "kcal";
+  const calories =
+    caloriesRaw == null
+      ? null
+      : caloriesUnit === "kj"
+        ? caloriesRaw / 4.184
+        : caloriesRaw;
   const protein = bodyNum(document.getElementById("quickProtein")?.value);
   const fat = bodyNum(document.getElementById("quickFat")?.value);
   const carbs = bodyNum(document.getElementById("quickCarbs")?.value);
@@ -1151,6 +1171,9 @@ async function bodyAddQuickEntry() {
       const el = document.getElementById(id);
       if (el) el.value = "";
     });
+    const quickUnit = document.getElementById("quickCaloriesUnit");
+    if (quickUnit) quickUnit.value = "kcal";
+    bodySyncQuickCaloriesHint();
     bodySetStatus("快速记录已添加。", "ok");
     await bodyReloadDay();
   } catch (error) {

@@ -146,6 +146,26 @@ function flRenderList() {
   }).join("");
 }
 
+function flCaloriesToKcal(value, unit) {
+  const n = flNum(value);
+  if (n == null) return null;
+  if (unit === "kj") return n / 4.184;
+  return n;
+}
+
+function flSyncCaloriesHint() {
+  const unit = document.getElementById("foodCaloriesUnit")?.value || "kcal";
+  const raw = flNum(document.getElementById("foodCalories")?.value);
+  const hint = document.getElementById("foodCaloriesHint");
+  if (!hint) return;
+  if (raw == null) { hint.textContent = ""; return; }
+  if (unit === "kj") {
+    hint.textContent = `≈ ${flFmt(raw / 4.184, 1)} kcal（保存时按 kcal 存储）`;
+  } else {
+    hint.textContent = raw > 0 ? `≈ ${flFmt(raw * 4.184, 1)} kJ` : "";
+  }
+}
+
 function flResetEditor() {
   foodLibEditingId = null;
   ["foodId","foodName","foodUnitName","foodAmount","foodCalories","foodProtein","foodFat","foodCarbs","foodNote"].forEach((id) => {
@@ -154,6 +174,9 @@ function flResetEditor() {
     if (["foodCalories","foodProtein","foodFat","foodCarbs"].includes(id)) el.value = "0";
     else el.value = "";
   });
+  const unit = document.getElementById("foodCaloriesUnit");
+  if (unit) unit.value = "kcal";
+  flSyncCaloriesHint();
   const details = document.getElementById("foodEditorDetails");
   if (details) details.open = false;
 }
@@ -173,6 +196,9 @@ function flEdit(id) {
   set("foodFat", food.fat_g ?? 0);
   set("foodCarbs", food.carbs_g ?? 0);
   set("foodNote", food.note || "");
+  const unit = document.getElementById("foodCaloriesUnit");
+  if (unit) unit.value = "kcal"; // 数据库存储为 kcal
+  flSyncCaloriesHint();
   const details = document.getElementById("foodEditorDetails");
   if (details) details.open = true;
   details?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -182,7 +208,9 @@ async function flSave() {
   const name = (document.getElementById("foodName")?.value || "").trim();
   const unitName = (document.getElementById("foodUnitName")?.value || "").trim();
   const amount = flNum(document.getElementById("foodAmount")?.value);
-  const calories = flNum(document.getElementById("foodCalories")?.value) ?? 0;
+  const caloriesUnit = document.getElementById("foodCaloriesUnit")?.value || "kcal";
+  const caloriesRaw = flNum(document.getElementById("foodCalories")?.value) ?? 0;
+  const calories = flCaloriesToKcal(caloriesRaw, caloriesUnit) ?? 0;
   const protein = flNum(document.getElementById("foodProtein")?.value) ?? 0;
   const fat = flNum(document.getElementById("foodFat")?.value) ?? 0;
   const carbs = flNum(document.getElementById("foodCarbs")?.value) ?? 0;
